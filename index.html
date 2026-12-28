@@ -157,12 +157,60 @@
     background: linear-gradient(135deg, #FFF8FC, #F5FAFF);
     border: 1px dashed #EBD9EA; border-radius: 16px;
   }
-  .recent-label { display: block; font-size: 11.5px; font-weight: 600; color: #94A3B8; letter-spacing: .02em; margin-bottom: 8px; }
+  .recent-label {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 6px;
+    font-size: 11.5px; font-weight: 700; color: #7C8AA0; letter-spacing: .02em; margin-bottom: 8px;
+  }
+  .recent-hint { font-weight: 500; color: #A8B4C4; letter-spacing: 0; }
   .chip.recent-chip { background: #FFFFFF; }
   .chip.recent-chip[aria-pressed="true"] {
     background: linear-gradient(135deg, #E3F3FF 0%, #FDEBF5 100%);
     border-color: #B8D9F5; color: #0C4A6E; font-weight: 700;
   }
+  .chip.profile-chip {
+    flex-direction: column; align-items: flex-start; justify-content: center;
+    gap: 2px; padding: 8px 14px; text-align: left;
+  }
+  .profile-chip .profile-name { font-size: 13.5px; font-weight: 700; color: #334155; line-height: 1.25; }
+  .profile-chip .profile-sub { font-size: 11px; font-weight: 500; color: #7C93AC; line-height: 1.3; white-space: nowrap; }
+  .chip.profile-chip[aria-pressed="true"] .profile-name { color: #0C4A6E; }
+  .chip.profile-chip[aria-pressed="true"] .profile-sub { color: #3B7EA1; }
+
+  /* pass ticket selector */
+  .pass-remain {
+    margin-top: 10px; padding: 12px 14px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px;
+    background: linear-gradient(135deg, #F7FBFF 0%, #FFF7FB 100%);
+    border: 1px dashed #D9E7F6; border-radius: 16px;
+  }
+  .pass-remain-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .pass-remain-label { font-size: 12.5px; font-weight: 600; color: #64748B; }
+  .pass-preview { font-size: 12px; font-weight: 600; color: #7C93AC; }
+  .pass-preview b { font-size: 14.5px; font-weight: 800; color: #0369A1; }
+  .stepper { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+  .stepper-btn {
+    width: 40px; height: 40px; padding: 0;
+    border: 1.5px solid #D5E6F6; border-radius: 13px;
+    background: #FFFFFF; color: #0369A1;
+    font-family: inherit; font-size: 20px; font-weight: 700; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: background .15s, border-color .15s, opacity .15s, transform .05s;
+  }
+  .stepper-btn:hover:not(:disabled) { background: #F2FAFF; border-color: #B6D9F5; }
+  .stepper-btn:active:not(:disabled) { transform: scale(.95); }
+  .stepper-btn:disabled { opacity: .35; cursor: default; }
+  .stepper-btn:focus-visible { outline: 2px solid #7DD3FC; outline-offset: 2px; }
+  .stepper input[type="number"] {
+    width: 62px; height: 40px; padding: 0 4px; text-align: center;
+    font-family: inherit; font-size: 18px; font-weight: 800; color: #0C4A6E;
+    background: #FFFFFF; border: 1.5px solid #D5E6F6; border-radius: 13px; outline: none;
+    -moz-appearance: textfield; appearance: textfield;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .stepper input[type="number"]:focus { border-color: #A5D8F8; box-shadow: 0 0 0 4px rgba(125, 211, 252, .20); }
+  .stepper input[type="number"]::-webkit-outer-spin-button,
+  .stepper input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .stepper-total { font-size: 13.5px; font-weight: 700; color: #64748B; white-space: nowrap; }
 
   /* date / time row */
   .grid-3 { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 12px; }
@@ -289,7 +337,7 @@
       <span class="sec-ico pink" aria-hidden="true">🐶</span>
       <div class="sec-titles">
         <h2 class="sec-title" id="tInfo">우리 아가 정보</h2>
-        <p class="sec-hint">이름을 한 번 넣어 두면 다음엔 탭 한 번으로 불러와요</p>
+        <p class="sec-hint">이름을 넣고 알림장을 만들면 등하원 시간·횟수권·이용 기간까지 기억해요</p>
       </div>
     </div>
 
@@ -298,9 +346,9 @@
       <input type="text" id="dogName" maxlength="20" placeholder="예: 구름이" autocomplete="off" enterkeyhint="done">
     </div>
 
-    <div class="recent-wrap" id="recentWrap" hidden>
-      <span class="recent-label">최근 쓴 이름</span>
-      <div class="chip-row" id="recentChips"></div>
+    <div class="recent-wrap" id="profileWrap">
+      <span class="recent-label">아이 프로필 <span class="recent-hint">탭 한 번으로 이름·시간·횟수권·기간까지 채워져요</span></span>
+      <div class="chip-row" id="profileChips"></div>
     </div>
 
     <div class="grid-3 mt16">
@@ -319,8 +367,25 @@
     </div>
 
     <div class="field mt14">
-      <label class="field-label" for="passInput">횟수권 잔여 <span class="opt">선택</span></label>
-      <input type="text" id="passInput" maxlength="20" placeholder="예: 6 / 8회 (비우면 카드에 안 나와요)">
+      <span class="field-label" id="passLabel">횟수권 <span class="opt">선택</span></span>
+      <div class="chip-row" id="passChips" role="group" aria-labelledby="passLabel"></div>
+      <div class="pass-remain" id="passRemainBox" hidden>
+        <div class="pass-remain-info">
+          <span class="pass-remain-label">잔여 횟수</span>
+          <span class="pass-preview">카드·카톡 표시: <b id="passPreview">8 / 8회</b></span>
+        </div>
+        <div class="stepper" role="group" aria-label="잔여 횟수 조절">
+          <button type="button" class="stepper-btn" id="passMinus" aria-label="잔여 횟수 1 줄이기">−</button>
+          <input type="number" id="passRemainInput" min="0" max="8" step="1" inputmode="numeric" value="8" aria-label="잔여 횟수">
+          <span class="stepper-total" id="passTotalText">/ 8회</span>
+          <button type="button" class="stepper-btn" id="passPlus" aria-label="잔여 횟수 1 늘리기">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="field mt14">
+      <label class="field-label" for="periodInput">이용 기간 <span class="opt">선택</span></label>
+      <input type="text" id="periodInput" maxlength="40" placeholder="예: 2026-12-22 ~ 2027-01-21" autocomplete="off" enterkeyhint="done">
     </div>
   </section>
 
@@ -483,8 +548,24 @@
   const KN_ACTIVITIES = ['친구들과 놀이 🐶', '선생님과 교감 💕', '운동장 뛰뛰 🌿', '노즈워크 👃', '장난감 놀이 🧸', '편안히 휴식 🛋️'];
 
   const DEFAULT_NOTICE = '다음 등원일은 전날 오후 8시까지 미리 말씀부탁드립니다❤️';
-  const RECENT_KEY = 'kn_recent_names_v1';
+  const PROFILES_KEY = 'kn_profiles_v1';
+  const LEGACY_RECENT_KEY = 'kn_recent_names_v1';
+  const MAX_PROFILES = 8;
   const MAX_PHOTOS = 4;
+
+  const PASS_TYPES = [
+    { key: 'none', label: '표시 안 함', total: 0 },
+    { key: '2', label: '주 2회 (총 8회)', total: 8 },
+    { key: '3', label: '주 3회 (총 12회)', total: 12 },
+    { key: '5', label: '주 5회 (총 20회)', total: 20 }
+  ];
+  const PASS_BY_KEY = {};
+  PASS_TYPES.forEach((t) => { PASS_BY_KEY[t.key] = t; });
+
+  // 비즈니스 플래너에 등록된 기본 유치원생 프로필
+  const BUILTIN_PROFILES = [
+    { name: '구름이', drop: '08:00', pick: '20:00', passType: '2', remain: 6, period: '2026-12-22 ~ 2027-01-21' }
+  ];
 
   /* ---------- DOM ---------- */
   const $ = (id) => document.getElementById(id);
@@ -492,14 +573,21 @@
   const noteDate = $('noteDate');
   const dropTime = $('dropTime');
   const pickTime = $('pickTime');
-  const passInput = $('passInput');
+  const periodInput = $('periodInput');
+  const passChips = $('passChips');
+  const passRemainBox = $('passRemainBox');
+  const passRemainInput = $('passRemainInput');
+  const passMinus = $('passMinus');
+  const passPlus = $('passPlus');
+  const passTotalText = $('passTotalText');
+  const passPreview = $('passPreview');
   const snackMemo = $('snackMemo');
   const teacherNote = $('teacherNote');
   const noticeInput = $('noticeInput');
   const photoInput = $('photoInput');
   const photoGrid = $('photoGrid');
-  const recentWrap = $('recentWrap');
-  const recentChips = $('recentChips');
+  const profileWrap = $('profileWrap');
+  const profileChips = $('profileChips');
   const btnImage = $('btnImage');
   const btnCopy = $('btnCopy');
   const btnReset = $('btnReset');
@@ -580,48 +668,233 @@
     });
   }
 
-  /* ---------- recent names ---------- */
-  let recentNames = [];
+  /* ---------- pass ticket (횟수권) ---------- */
+  let passType = 'none';
+  let passRemain = 0;
 
-  function loadRecent() {
-    try {
-      const arr = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
-      if (!Array.isArray(arr)) return [];
-      return arr.filter((n) => typeof n === 'string' && n.trim()).map((n) => n.trim()).slice(0, 8);
-    } catch (e) { return []; }
+  function passTotalOf(type) {
+    const t = PASS_BY_KEY[type];
+    return t ? t.total : 0;
   }
-  function saveRecent() {
-    try { localStorage.setItem(RECENT_KEY, JSON.stringify(recentNames)); } catch (e) {}
+  function clampRemain(value, total) {
+    let n = Math.round(Number(value));
+    if (!isFinite(n)) n = 0;
+    return Math.min(total, Math.max(0, n));
   }
-  function rememberName(raw) {
-    const name = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 20);
-    if (!name) return;
-    recentNames = [name, ...recentNames.filter((n) => n !== name)].slice(0, 8);
-    saveRecent();
-    renderRecent();
+  function passString() {
+    if (passType === 'none') return '';
+    const total = passTotalOf(passType);
+    return `${clampRemain(passRemain, total)} / ${total}회`;
   }
-  function syncRecentActive() {
-    Array.from(recentChips.children).forEach((btn, i) => {
-      btn.setAttribute('aria-pressed', recentNames[i] === dogName.value.replace(/\s+/g, ' ').trim() ? 'true' : 'false');
-    });
-  }
-  function renderRecent() {
-    recentChips.textContent = '';
-    if (!recentNames.length) { recentWrap.hidden = true; return; }
-    recentWrap.hidden = false;
-    recentNames.forEach((name) => {
+
+  function buildPassChips() {
+    passChips.textContent = '';
+    PASS_TYPES.forEach((t) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'chip recent-chip';
-      btn.textContent = `🐾 ${name}`;
+      btn.className = 'chip';
+      btn.textContent = t.label;
+      btn.dataset.pass = t.key;
       btn.setAttribute('aria-pressed', 'false');
       btn.addEventListener('click', () => {
-        dogName.value = name;
-        syncRecentActive();
+        if (passType === t.key) return;
+        passType = t.key;
+        passRemain = t.key === 'none' ? 0 : t.total;
+        syncPassUI();
       });
-      recentChips.appendChild(btn);
+      passChips.appendChild(btn);
     });
-    syncRecentActive();
+  }
+
+  function syncPassUI() {
+    Array.from(passChips.children).forEach((btn) => {
+      btn.setAttribute('aria-pressed', btn.dataset.pass === passType ? 'true' : 'false');
+    });
+    const total = passTotalOf(passType);
+    const show = passType !== 'none';
+    passRemainBox.hidden = !show;
+    if (!show) { passRemain = 0; return; }
+    passRemain = clampRemain(passRemain, total);
+    passRemainInput.max = String(total);
+    passRemainInput.value = String(passRemain);
+    passTotalText.textContent = `/ ${total}회`;
+    passPreview.textContent = `${passRemain} / ${total}회`;
+    passMinus.disabled = passRemain <= 0;
+    passPlus.disabled = passRemain >= total;
+  }
+
+  passMinus.addEventListener('click', () => {
+    passRemain = clampRemain(passRemain - 1, passTotalOf(passType));
+    syncPassUI();
+  });
+  passPlus.addEventListener('click', () => {
+    passRemain = clampRemain(passRemain + 1, passTotalOf(passType));
+    syncPassUI();
+  });
+  passRemainInput.addEventListener('input', () => {
+    if (passType === 'none') return;
+    const raw = passRemainInput.value.trim();
+    if (raw === '') return; // 입력 중 비워 둔 상태는 그대로 허용
+    const total = passTotalOf(passType);
+    const clamped = clampRemain(raw, total);
+    passRemain = clamped;
+    if (String(clamped) !== raw) passRemainInput.value = String(clamped);
+    passPreview.textContent = `${passRemain} / ${total}회`;
+    passMinus.disabled = passRemain <= 0;
+    passPlus.disabled = passRemain >= total;
+  });
+  passRemainInput.addEventListener('blur', () => {
+    if (passType === 'none') return;
+    passRemain = clampRemain(passRemainInput.value, passTotalOf(passType));
+    syncPassUI();
+  });
+
+  /* ---------- dog profiles (기본: 구름이 / storage: kn_profiles_v1) ---------- */
+  let savedProfiles = [];
+
+  function normalizeProfile(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const name = String(raw.name || '').replace(/\s+/g, ' ').trim().slice(0, 20);
+    if (!name) return null;
+    const timeRe = /^\d{2}:\d{2}$/;
+    const drop = typeof raw.drop === 'string' && timeRe.test(raw.drop) ? raw.drop : '';
+    const pick = typeof raw.pick === 'string' && timeRe.test(raw.pick) ? raw.pick : '';
+    const passTypeKey = raw.passType !== 'none' && PASS_BY_KEY[raw.passType] ? String(raw.passType) : 'none';
+    const total = passTotalOf(passTypeKey);
+    const remain = passTypeKey === 'none' ? 0 : clampRemain(raw.remain, total);
+    const period = String(raw.period || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    return { name, drop, pick, passType: passTypeKey, remain, period };
+  }
+
+  function loadProfiles() {
+    let arr = [];
+    try {
+      const raw = JSON.parse(localStorage.getItem(PROFILES_KEY) || '[]');
+      if (Array.isArray(raw)) arr = raw.map(normalizeProfile).filter(Boolean);
+    } catch (e) { arr = []; }
+    try {
+      const legacy = JSON.parse(localStorage.getItem(LEGACY_RECENT_KEY) || '[]');
+      if (Array.isArray(legacy)) {
+        legacy.forEach((n) => {
+          if (typeof n !== 'string') return;
+          const p = normalizeProfile({ name: n });
+          if (p && !arr.some((x) => x.name === p.name) && !BUILTIN_PROFILES.some((b) => b.name === p.name)) {
+            arr.push(p);
+          }
+        });
+      }
+    } catch (e) {}
+    const seen = new Set();
+    return arr.filter((p) => (seen.has(p.name) ? false : (seen.add(p.name), true))).slice(0, MAX_PROFILES);
+  }
+
+  function saveProfiles() {
+    try { localStorage.setItem(PROFILES_KEY, JSON.stringify(savedProfiles)); } catch (e) {}
+  }
+
+  function visibleProfiles() {
+    const out = [];
+    BUILTIN_PROFILES.forEach((b) => {
+      const saved = savedProfiles.find((p) => p.name === b.name);
+      out.push(saved || normalizeProfile(b));
+    });
+    savedProfiles.forEach((p) => {
+      if (!out.some((o) => o.name === p.name)) out.push(p);
+    });
+    return out.slice(0, MAX_PROFILES + BUILTIN_PROFILES.length);
+  }
+
+  function profileSummary(p) {
+    const parts = [];
+    if (p.drop || p.pick) parts.push(`${p.drop || '--:--'}~${p.pick || '--:--'}`);
+    if (p.passType !== 'none') {
+      const total = passTotalOf(p.passType);
+      parts.push(`${clampRemain(p.remain, total)} / ${total}회`);
+    }
+    return parts.join(' · ');
+  }
+
+  function syncProfileActive() {
+    const current = dogName.value.replace(/\s+/g, ' ').trim();
+    Array.from(profileChips.children).forEach((btn) => {
+      btn.setAttribute('aria-pressed', btn.dataset.profile === current ? 'true' : 'false');
+    });
+  }
+
+  function applyProfile(p) {
+    dogName.value = p.name;
+    dropTime.value = p.drop || '';
+    pickTime.value = p.pick || '';
+    periodInput.value = p.period || '';
+    if (p.passType !== 'none' && PASS_BY_KEY[p.passType]) {
+      passType = p.passType;
+      passRemain = clampRemain(p.remain, passTotalOf(passType));
+    } else {
+      passType = 'none';
+      passRemain = 0;
+    }
+    syncPassUI();
+    syncProfileActive();
+  }
+
+  function renderProfiles() {
+    profileChips.textContent = '';
+    visibleProfiles().forEach((p) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip recent-chip profile-chip';
+      btn.dataset.profile = p.name;
+      btn.setAttribute('aria-pressed', 'false');
+      const nameEl = document.createElement('span');
+      nameEl.className = 'profile-name';
+      nameEl.textContent = `🐾 ${p.name}`;
+      btn.appendChild(nameEl);
+      const sub = profileSummary(p);
+      if (sub) {
+        const subEl = document.createElement('span');
+        subEl.className = 'profile-sub';
+        subEl.textContent = sub;
+        btn.appendChild(subEl);
+      }
+      if (p.period) {
+        const periodEl = document.createElement('span');
+        periodEl.className = 'profile-sub profile-period';
+        periodEl.textContent = `기간 ${p.period}`;
+        btn.appendChild(periodEl);
+      }
+      btn.addEventListener('click', () => applyProfile(p));
+      profileChips.appendChild(btn);
+    });
+    syncProfileActive();
+  }
+
+  function rememberProfile(rec) {
+    if (!rec.name) return;
+    const entry = normalizeProfile({
+      name: rec.name, drop: rec.drop, pick: rec.pick,
+      passType: rec.passType, remain: rec.passRemain, period: rec.period
+    });
+    if (!entry) return;
+    const isBuiltin = BUILTIN_PROFILES.some((b) => b.name === entry.name);
+    const isEmpty = entry.passType === 'none' && !entry.period;
+    if (isBuiltin && isEmpty) {
+      // 기본 프로필(구름이)을 빈 설정으로 덮어씀 말고 기본 정보로 되돌림
+      savedProfiles = savedProfiles.filter((p) => p.name !== entry.name);
+    } else {
+      savedProfiles = [entry, ...savedProfiles.filter((p) => p.name !== entry.name)].slice(0, MAX_PROFILES);
+    }
+    saveProfiles();
+    renderProfiles();
+  }
+
+  function rememberNameOnly(raw) {
+    const name = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 20);
+    if (!name) return;
+    if (BUILTIN_PROFILES.some((b) => b.name === name)) return;
+    if (savedProfiles.some((p) => p.name === name)) return;
+    savedProfiles = [{ name, drop: '', pick: '', passType: 'none', remain: 0, period: '' }, ...savedProfiles].slice(0, MAX_PROFILES);
+    saveProfiles();
+    renderProfiles();
   }
 
   /* ---------- photos ---------- */
@@ -706,12 +979,17 @@
 
   /* ---------- collect + text ---------- */
   function collectRec() {
+    const total = passTotalOf(passType);
+    const remain = passType === 'none' ? 0 : clampRemain(passRemain, total);
     return {
       name: dogName.value.replace(/\s+/g, ' ').trim(),
       date: noteDate.value || todayStr(),
       drop: dropTime.value || '',
       pick: pickTime.value || '',
-      pass: passInput.value.replace(/\s+/g, ' ').trim(),
+      pass: passType === 'none' ? '' : `${remain} / ${total}회`,
+      passType,
+      passRemain: remain,
+      period: periodInput.value.replace(/\s+/g, ' ').trim(),
       mood: state.mood,
       meal: state.meal,
       water: state.water,
@@ -724,6 +1002,13 @@
       teacherNote: teacherNote.value.trim(),
       notice: noticeInput.value.trim()
     };
+  }
+
+  function footerLineText(rec) {
+    const parts = [];
+    if (rec.pass) parts.push(`횟수권 잔여: ${rec.pass}`);
+    if (rec.period) parts.push(`이용 기간: ${rec.period}`);
+    return parts.length ? `🎒 ${parts.join(' · ')}` : '';
   }
 
   function buildKnText(rec) {
@@ -752,9 +1037,10 @@
       lines.push('');
       lines.push(`📌 전달사항: ${rec.notice}`);
     }
-    if (rec.pass) {
+    const footerText = footerLineText(rec);
+    if (footerText) {
       lines.push('');
-      lines.push(`🎒 횟수권 잔여: ${rec.pass}`);
+      lines.push(footerText);
     }
     return lines.join('\n');
   }
@@ -832,6 +1118,8 @@
 
     const noteLines = rec.teacherNote ? wrapLines(rec.teacherNote, contentW - 56, `24px ${FFONT}`) : [];
     const noticeLines = rec.notice ? wrapLines(`📌 ${rec.notice}`, contentW - 36, `bold 20px ${FFONT}`) : [];
+    const footerText = footerLineText(rec);
+    const footerLines = footerText ? wrapLines(footerText, contentW - 24, `20px ${FFONT}`) : [];
 
     const photoBlockH = loadedImgs.length === 0 ? 0
       : loadedImgs.length === 1 ? 574
@@ -842,8 +1130,7 @@
     const noteBoxH = noteLines.length ? (68 + noteLines.length * 36) : 0;
     const noteBlockH = noteLines.length ? (10 + noteBoxH + 10) : 0;
     const noticeBlockH = noticeLines.length ? (10 + noticeLines.length * 28 + 14) : 0;
-    const hasKgInfo = Boolean(rec.pass);
-    const footerBlockH = hasKgInfo ? 54 : 26;
+    const footerBlockH = footerLines.length ? 54 + (footerLines.length - 1) * 28 : 26;
     const H = 150 + photoBlockH + rowsBlockH + noteBlockH + noticeBlockH + footerBlockH + 24;
     canvas.width = W;
     canvas.height = H;
@@ -982,10 +1269,12 @@
       y += noticeLines.length * 28 + 14;
     }
 
-    if (hasKgInfo) {
+    if (footerLines.length) {
       ctx.fillStyle = '#64748B';
       ctx.font = `20px ${FFONT}`;
-      ctx.fillText(`🎒 횟수권 잔여: ${rec.pass}`, pad + 12, y + 24);
+      footerLines.forEach((ln, idx) => {
+        ctx.fillText(ln, pad + 12, y + 24 + idx * 28);
+      });
     }
 
     return canvas.toDataURL('image/png');
@@ -1016,7 +1305,7 @@
       dogName.focus();
       return;
     }
-    rememberName(rec.name);
+    rememberProfile(rec);
     const label = btnImage.textContent;
     btnImage.disabled = true;
     btnImage.textContent = '🎨 알림장 그리는 중...';
@@ -1076,7 +1365,7 @@
       dogName.focus();
       return;
     }
-    rememberName(rec.name);
+    rememberProfile(rec);
     const text = buildKnText(rec);
     textPreview.value = text;
     textPreviewCard.hidden = false;
@@ -1092,7 +1381,8 @@
 
   function isDirty() {
     return dogName.value.trim() !== '' ||
-      dropTime.value !== '' || pickTime.value !== '' || passInput.value.trim() !== '' ||
+      dropTime.value !== '' || pickTime.value !== '' || passType !== 'none' ||
+      periodInput.value.trim() !== '' ||
       snackMemo.value.trim() !== '' || teacherNote.value.trim() !== '' ||
       noticeInput.value !== DEFAULT_NOTICE ||
       photos.length > 0 || noteDate.value !== todayStr() ||
@@ -1106,7 +1396,10 @@
     noteDate.value = todayStr();
     dropTime.value = '';
     pickTime.value = '';
-    passInput.value = '';
+    periodInput.value = '';
+    passType = 'none';
+    passRemain = 0;
+    syncPassUI();
     snackMemo.value = '';
     teacherNote.value = '';
     noticeInput.value = DEFAULT_NOTICE;
@@ -1114,7 +1407,7 @@
     photos = [];
     renderPhotos();
     syncChips();
-    syncRecentActive();
+    syncProfileActive();
     imagePreviewCard.hidden = true;
     textPreviewCard.hidden = true;
     previewImg.removeAttribute('src');
@@ -1133,9 +1426,9 @@
     resetForm();
   });
 
-  dogName.addEventListener('input', syncRecentActive);
+  dogName.addEventListener('input', syncProfileActive);
   dogName.addEventListener('blur', () => {
-    if (dogName.value.trim()) rememberName(dogName.value);
+    if (dogName.value.trim()) rememberNameOnly(dogName.value);
   });
 
   /* ---------- boot ---------- */
@@ -1148,8 +1441,11 @@
   buildChips('activityChips', KN_ACTIVITIES, 'activities', true);
   syncChips();
 
-  recentNames = loadRecent();
-  renderRecent();
+  buildPassChips();
+  syncPassUI();
+
+  savedProfiles = loadProfiles();
+  renderProfiles();
 
   noteDate.value = todayStr();
   noticeInput.value = DEFAULT_NOTICE;
